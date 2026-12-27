@@ -1,87 +1,44 @@
 {
   "items": [
-    {"id": "woodland-camo-cargos", "name": "Woodland Camo Cargos", "category": "bottoms", "color": "green", "image": "images/woodland-camo-cargos.jpg", "status": "home", "notes": ""},
-    {"id": "washed-black-baggy-jeans", "name": "Washed Black Baggy Jeans", "category": "bottoms", "color": "black", "image": "images/washed-black-baggy-jeans.jpg", "status": "home", "notes": ""},
-    {"id": "flared-flap-pocket-jeans", "name": "Flared Flap-Pocket Jeans", "category": "bottoms", "color": "black", "image": "images/flared-flap-pocket-jeans.jpg", "status": "home", "notes": ""},
-    {"id": "studded-wide-leg-jeans", "name": "Studded Wide-Leg Jeans", "category": "bottoms", "color": "black", "image": "images/studded-wide-leg-jeans.jpg", "status": "home", "notes": ""},
-    {"id": "rhinestone-burst-jeans", "name": "Rhinestone Burst Jeans", "category": "bottoms", "color": "blue", "image": "images/rhinestone-burst-jeans.jpg", "status": "home", "notes": ""},
-    {"id": "no-war-patchwork-jeans", "name": "No War Patchwork Jeans", "category": "bottoms", "color": "multi", "image": "images/no-war-patchwork-jeans.jpg", "status": "home", "notes": ""},
-    {"id": "patchwork-flannel", "name": "Patchwork Flannel", "category": "tops", "color": "multi", "image": "images/patchwork-flannel.jpg", "status": "home", "notes": ""},
-    {"id": "skydiver-work-jacket", "name": "Skydiver Work Jacket", "category": "outerwear", "color": "brown", "image": "images/skydiver-work-jacket.jpg", "status": "home", "notes": ""},
-    {"id": "fugazi-camo-jacket", "name": "Fugazi Camo Jacket", "category": "outerwear", "color": "green", "image": "images/fugazi-camo-jacket.jpg", "status": "home", "notes": ""},
-    {"id": "dpm-camo-overshirt", "name": "DPM Camo Overshirt", "category": "outerwear", "color": "green", "image": "images/dpm-camo-overshirt.jpg", "status": "home", "notes": ""},
-    {"id": "black-leather-jacket", "name": "Black Leather Jacket", "category": "outerwear", "color": "black", "image": "images/black-leather-jacket.jpg", "status": "home", "notes": ""},
-    {"id": "cream-knit-sweater", "name": "Cream Waffle Thermal", "category": "tops", "color": "cream", "image": "images/cream-knit-sweater.jpg", "status": "home", "notes": ""},
-    {"id": "billabong-long-sleeve", "name": "Billabong Long Sleeve", "category": "tops", "color": "brown", "image": "images/billabong-long-sleeve.jpg", "status": "home", "notes": ""},
-    {"id": "griffin-camo-raglan", "name": "Griffin Camo Raglan", "category": "tops", "color": "black", "image": "images/griffin-camo-raglan.jpg", "status": "home", "notes": ""},
-    {"id": "skull-long-sleeve", "name": "Homixide Gang Long Sleeve", "category": "tops", "color": "black", "image": "images/skull-long-sleeve.jpg", "status": "home", "notes": ""},
-    {"id": "orb-print-shirt", "name": "Orb Print Shirt", "category": "tops", "color": "pink", "image": "images/orb-print-shirt.jpg", "status": "home", "notes": ""},
-    {"id": "brown-cross-long-sleeve", "name": "Brown Cross Long Sleeve", "category": "tops", "color": "brown", "image": "images/brown-cross-long-sleeve.jpg", "status": "home", "notes": ""},
-    {"id": "barcelona-home-jersey", "name": "Barcelona Home Jersey", "category": "tops", "color": "multi", "image": "images/barcelona-home-jersey.jpg", "status": "home", "notes": ""},
-    {"id": "oba-mao-tee", "name": "Oba Mao Tee", "category": "tops", "color": "green", "image": "images/oba-mao-tee.jpg", "status": "home", "notes": ""},
-    {"id": "life-is-war-tee", "name": "Life Is War Tee", "category": "tops", "color": "black", "image": "images/life-is-war-tee.jpg", "status": "home", "notes": ""},
-    {"id": "stfu-tee", "name": "STFU Tee", "category": "tops", "color": "black", "image": "images/stfu-tee.jpg", "status": "home", "notes": ""},
-    {"id": "supreme-camo-logo-tee", "name": "Supreme Camo Logo Tee", "category": "tops", "color": "green", "image": "images/supreme-camo-logo-tee.jpg", "status": "home", "notes": ""},
-    {"id": "spliced-slayer-tee", "name": "Spliced Slayer Tee", "category": "tops", "color": "black", "image": "images/spliced-slayer-tee.jpg", "status": "home", "notes": ""},
-    {"id": "hindi-skateboard-tee", "name": "Hindi Skateboard Tee", "category": "tops", "color": "white", "image": "images/hindi-skateboard-tee.jpg", "status": "home", "notes": ""},
-    {"id": "vetements-zurich-zip-up", "name": "Vetements Zürich Zip-Up", "category": "sweaters", "color": "black", "image": "images/vetements-zurich-zip-up.jpg", "status": "home", "notes": ""},
-    {"id": "online-ceramics-hoodie", "name": "Online Ceramics Hoodie", "category": "sweaters", "color": "brown", "image": "images/online-ceramics-hoodie.jpg", "status": "home", "notes": ""},
-    {"id": "fingerprint-heart-cardigan", "name": "Fingerprint Heart Cardigan", "category": "sweaters", "color": "cream", "image": "images/fingerprint-heart-cardigan.jpg", "status": "home", "notes": ""},
-    {"id": "bark-camo-zip-hoodie", "name": "Bark Camo Zip Hoodie", "category": "sweaters", "color": "grey", "image": "images/bark-camo-zip-hoodie.jpg", "status": "home", "notes": ""},
-    {"id": "liars-academy-hoodie", "name": "Liars Academy Hoodie", "category": "sweaters", "color": "navy", "image": "images/liars-academy-hoodie.jpg", "status": "home", "notes": ""},
-    {"id": "eagle-pocket-jorts", "name": "Eagle Pocket Jorts", "category": "bottoms", "color": "grey", "image": "images/eagle-pocket-jorts.jpg", "status": "home", "notes": ""},
-    {"id": "lee-carpenter-jorts", "name": "Lee Carpenter Jorts", "category": "bottoms", "color": "blue", "image": "images/lee-carpenter-jorts.jpg", "status": "home", "notes": ""},
-    {"id": "navy-parachute-cargos", "name": "Navy Jordan Cargos", "category": "bottoms", "color": "navy", "image": "images/navy-parachute-cargos.jpg", "status": "home", "notes": ""},
-    {"id": "green-polo-ralph-lauren", "name": "Green Ralph Lauren Polo", "category": "tops", "color": "green", "image": "images/green-polo-ralph-lauren.jpg", "status": "home", "notes": ""},
-    {"id": "brown-wool-polo-sweater", "name": "Brown Wool Polo Sweater", "category": "sweaters", "color": "brown", "image": "images/brown-wool-polo-sweater.jpg", "status": "home", "notes": ""},
-    {"id": "khaki-trousers", "name": "Khaki Trousers", "category": "bottoms", "color": "khaki", "image": "images/khaki-trousers.jpg", "status": "home", "notes": ""},
-    {"id": "palm-swim-shorts", "name": "Palm Swim Shorts", "category": "bottoms", "color": "navy", "image": "images/palm-swim-shorts.jpg", "status": "home", "notes": ""},
-    {"id": "black-adidas-shorts", "name": "Black Adidas Shorts", "category": "bottoms", "color": "black", "image": "images/black-adidas-shorts.jpg", "status": "home", "notes": ""},
-    {"id": "grey-button-up", "name": "Grey Button-Up", "category": "tops", "color": "grey", "image": "images/grey-button-up.jpg", "status": "home", "notes": ""}
+    {"id": "woodland-camo-cargos", "name": "Woodland Camo Cargos", "category": "bottoms", "color": "green", "image": "images/woodland-camo-cargos.jpg", "status": "prague", "notes": ""},
+    {"id": "washed-black-baggy-jeans", "name": "Washed Black Baggy Jeans", "category": "bottoms", "color": "black", "image": "images/washed-black-baggy-jeans.jpg", "status": "prague", "notes": ""},
+    {"id": "flared-flap-pocket-jeans", "name": "Flared Flap-Pocket Jeans", "category": "bottoms", "color": "black", "image": "images/flared-flap-pocket-jeans.jpg", "status": "prague", "notes": ""},
+    {"id": "studded-wide-leg-jeans", "name": "Studded Wide-Leg Jeans", "category": "bottoms", "color": "black", "image": "images/studded-wide-leg-jeans.jpg", "status": "prague", "notes": ""},
+    {"id": "rhinestone-burst-jeans", "name": "Rhinestone Burst Jeans", "category": "bottoms", "color": "blue", "image": "images/rhinestone-burst-jeans.jpg", "status": "prague", "notes": ""},
+    {"id": "no-war-patchwork-jeans", "name": "No War Patchwork Jeans", "category": "bottoms", "color": "multi", "image": "images/no-war-patchwork-jeans.jpg", "status": "prague", "notes": ""},
+    {"id": "patchwork-flannel", "name": "Patchwork Flannel", "category": "tops", "color": "multi", "image": "images/patchwork-flannel.jpg", "status": "prague", "notes": ""},
+    {"id": "skydiver-work-jacket", "name": "Skydiver Work Jacket", "category": "outerwear", "color": "brown", "image": "images/skydiver-work-jacket.jpg", "status": "prague", "notes": ""},
+    {"id": "fugazi-camo-jacket", "name": "Fugazi Camo Jacket", "category": "outerwear", "color": "green", "image": "images/fugazi-camo-jacket.jpg", "status": "prague", "notes": ""},
+    {"id": "dpm-camo-overshirt", "name": "DPM Camo Overshirt", "category": "outerwear", "color": "green", "image": "images/dpm-camo-overshirt.jpg", "status": "prague", "notes": ""},
+    {"id": "black-leather-jacket", "name": "Black Leather Jacket", "category": "outerwear", "color": "black", "image": "images/black-leather-jacket.jpg", "status": "prague", "notes": ""},
+    {"id": "cream-knit-sweater", "name": "Cream Waffle Thermal", "category": "tops", "color": "cream", "image": "images/cream-knit-sweater.jpg", "status": "prague", "notes": ""},
+    {"id": "billabong-long-sleeve", "name": "Billabong Long Sleeve", "category": "tops", "color": "brown", "image": "images/billabong-long-sleeve.jpg", "status": "prague", "notes": ""},
+    {"id": "griffin-camo-raglan", "name": "Griffin Camo Raglan", "category": "tops", "color": "black", "image": "images/griffin-camo-raglan.jpg", "status": "prague", "notes": ""},
+    {"id": "skull-long-sleeve", "name": "Homixide Gang Long Sleeve", "category": "tops", "color": "black", "image": "images/skull-long-sleeve.jpg", "status": "prague", "notes": ""},
+    {"id": "orb-print-shirt", "name": "Orb Print Shirt", "category": "tops", "color": "pink", "image": "images/orb-print-shirt.jpg", "status": "prague", "notes": ""},
+    {"id": "brown-cross-long-sleeve", "name": "Brown Cross Long Sleeve", "category": "tops", "color": "brown", "image": "images/brown-cross-long-sleeve.jpg", "status": "prague", "notes": ""},
+    {"id": "barcelona-home-jersey", "name": "Barcelona Home Jersey", "category": "tops", "color": "multi", "image": "images/barcelona-home-jersey.jpg", "status": "prague", "notes": ""},
+    {"id": "oba-mao-tee", "name": "Oba Mao Tee", "category": "tops", "color": "green", "image": "images/oba-mao-tee.jpg", "status": "prague", "notes": ""},
+    {"id": "life-is-war-tee", "name": "Life Is War Tee", "category": "tops", "color": "black", "image": "images/life-is-war-tee.jpg", "status": "prague", "notes": ""},
+    {"id": "stfu-tee", "name": "STFU Tee", "category": "tops", "color": "black", "image": "images/stfu-tee.jpg", "status": "prague", "notes": ""},
+    {"id": "supreme-camo-logo-tee", "name": "Supreme Camo Logo Tee", "category": "tops", "color": "green", "image": "images/supreme-camo-logo-tee.jpg", "status": "prague", "notes": ""},
+    {"id": "spliced-slayer-tee", "name": "Spliced Slayer Tee", "category": "tops", "color": "black", "image": "images/spliced-slayer-tee.jpg", "status": "prague", "notes": ""},
+    {"id": "hindi-skateboard-tee", "name": "Hindi Skateboard Tee", "category": "tops", "color": "white", "image": "images/hindi-skateboard-tee.jpg", "status": "prague", "notes": ""},
+    {"id": "vetements-zurich-zip-up", "name": "Vetements Zürich Zip-Up", "category": "sweaters", "color": "black", "image": "images/vetements-zurich-zip-up.jpg", "status": "prague", "notes": ""},
+    {"id": "online-ceramics-hoodie", "name": "Online Ceramics Hoodie", "category": "sweaters", "color": "brown", "image": "images/online-ceramics-hoodie.jpg", "status": "prague", "notes": ""},
+    {"id": "fingerprint-heart-cardigan", "name": "Fingerprint Heart Cardigan", "category": "sweaters", "color": "cream", "image": "images/fingerprint-heart-cardigan.jpg", "status": "prague", "notes": ""},
+    {"id": "bark-camo-zip-hoodie", "name": "Bark Camo Zip Hoodie", "category": "sweaters", "color": "grey", "image": "images/bark-camo-zip-hoodie.jpg", "status": "prague", "notes": ""},
+    {"id": "liars-academy-hoodie", "name": "Liars Academy Hoodie", "category": "sweaters", "color": "navy", "image": "images/liars-academy-hoodie.jpg", "status": "prague", "notes": ""},
+    {"id": "eagle-pocket-jorts", "name": "Eagle Pocket Jorts", "category": "bottoms", "color": "grey", "image": "images/eagle-pocket-jorts.jpg", "status": "prague", "notes": ""},
+    {"id": "lee-carpenter-jorts", "name": "Lee Carpenter Jorts", "category": "bottoms", "color": "blue", "image": "images/lee-carpenter-jorts.jpg", "status": "prague", "notes": ""},
+    {"id": "navy-parachute-cargos", "name": "Navy Jordan Cargos", "category": "bottoms", "color": "navy", "image": "images/navy-parachute-cargos.jpg", "status": "prague", "notes": ""},
+    {"id": "green-polo-ralph-lauren", "name": "Green Ralph Lauren Polo", "category": "tops", "color": "green", "image": "images/green-polo-ralph-lauren.jpg", "status": "prague", "notes": ""},
+    {"id": "brown-wool-polo-sweater", "name": "Brown Wool Polo Sweater", "category": "sweaters", "color": "brown", "image": "images/brown-wool-polo-sweater.jpg", "status": "prague", "notes": ""},
+    {"id": "khaki-trousers", "name": "Khaki Trousers", "category": "bottoms", "color": "khaki", "image": "images/khaki-trousers.jpg", "status": "prague", "notes": ""},
+    {"id": "palm-swim-shorts", "name": "Palm Swim Shorts", "category": "bottoms", "color": "navy", "image": "images/palm-swim-shorts.jpg", "status": "prague", "notes": ""},
+    {"id": "black-adidas-shorts", "name": "Black Adidas Shorts", "category": "bottoms", "color": "black", "image": "images/black-adidas-shorts.jpg", "status": "prague", "notes": ""},
+    {"id": "grey-button-up", "name": "Grey Button-Up", "category": "tops", "color": "grey", "image": "images/grey-button-up.jpg", "status": "prague", "notes": ""}
   ],
-  "trips": [
-    {
-      "id": "prague-spring-2027",
-      "name": "Prague — Spring 2027",
-      "type": "base",
-      "start": "2027-01-13",
-      "end": "2027-05-07",
-      "returned": false,
-      "list": [
-        {
-          "id": "washed-black-baggy-jeans",
-          "packed": false
-        },
-        {
-          "id": "rhinestone-burst-jeans",
-          "packed": false
-        },
-        {
-          "id": "khaki-trousers",
-          "packed": false
-        },
-        {
-          "id": "black-leather-jacket",
-          "packed": false
-        },
-        {
-          "id": "cream-knit-sweater",
-          "packed": false
-        },
-        {
-          "id": "vetements-zurich-zip-up",
-          "packed": false
-        },
-        {
-          "id": "skull-long-sleeve",
-          "packed": false
-        },
-        {
-          "id": "patchwork-flannel",
-          "packed": false
-        }
-      ]
-    }
-  ],
+  "trips": [],
   "outfits": []
 }

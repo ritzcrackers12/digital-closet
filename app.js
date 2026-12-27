@@ -5,9 +5,10 @@
 
 const CATEGORIES = ["tops", "sweaters", "bottoms", "outerwear", "shoes", "accessories"];
 const COLORS = { black: "#161616", grey: "#8d8d8d", white: "#ffffff", cream: "#ece4d2", brown: "#6f4a35", khaki: "#b5a27c", green: "#4d6b45", blue: "#5b7fa8", navy: "#1e2a4d", red: "#b3202c", pink: "#e3b1b4", purple: "#6d4b8c", yellow: "#e0b83a", orange: "#d9742b", multi: "conic-gradient(#b3202c,#e0b83a,#4d6b45,#5b7fa8,#b3202c)" };
-const STATUS = { home: "Home", prague: "Prague", trip: "Trip" };
+const STATUS = { prague: "Prague", trip: "Trip", home: "Home" };
+const DEFAULT = "prague";
 const SLOTS = [["outerwear", ["outerwear"]], ["top", ["tops", "sweaters"]], ["bottom", ["bottoms"]], ["shoes", ["shoes"]]];
-const KEY = "digital-closet-v1";
+const KEY = "digital-closet-v2", OLD_KEY = "digital-closet-v1";
 
 /* ---------- small helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -18,7 +19,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const kebab = s => s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
 const newId = (name, taken) => { const b = kebab(name); let id = b, n = 2; while (taken.has(id)) id = `${b}-${n++}`; return id; };
 const fmtDate = d => { const [y, m, day] = d.split("-").map(Number); return new Date(y, m - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
-const dates = t => t.start && t.end ? `${fmtDate(t.start)} – ${fmtDate(t.end)}` : t.start ? `From ${fmtDate(t.start)}` : t.end ? `Until ${fmtDate(t.end)}` : "No dates";
+const tripName = t => t.date ? `Trip, ${fmtDate(t.date)}` : "Trip";
 const catRank = c => { const i = CATEGORIES.indexOf(c); return i < 0 ? 99 : i; };
 const byCat = list => {
   const m = new Map();
@@ -42,11 +43,26 @@ let items = [];              // merged list used by every view
 const ui = { cat: "", color: "", status: "", q: "", prague: "with", look: {}, lookFrom: "all", lookName: "" };
 
 function freshState() {
-  return { v: 1, status: {}, edits: {}, added: [], removed: [], trips: clone(repo.trips || []), outfits: clone(repo.outfits || []) };
+  return { v: 2, status: {}, edits: {}, added: [], removed: [], trips: cleanTrips(repo.trips), outfits: clone(repo.outfits || []) };
+}
+/* A trip is { id, date, done, list: [{ id, have }] }. At most one is open.
+   Reads the older format too: named trips, and the Prague packing list, which is gone now. */
+function cleanTrips(trips) {
+  let open = false;
+  return clone(trips || []).filter(t => t.type !== "base").map(t => {
+    const done = !!(t.done ?? t.returned) || open;
+    open ||= !done;
+    return { id: t.id, date: t.date || t.start || "", done, list: t.list.map(e => ({ id: e.id, have: !!e.have })) };
+  });
 }
 function loadState() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return { ...freshState(), ...s }; } catch (e) { /* unreadable: start from closet.json */ }
-  return freshState();
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2) return { ...freshState(), ...s }; } catch (e) { /* unreadable: start from closet.json */ }
+  const n = freshState();
+  try { // keep what was added in the first version; locations start over in Prague
+    const o = JSON.parse(localStorage.getItem(OLD_KEY));
+    if (o) for (const k of ["edits", "added", "removed", "outfits"]) if (o[k]) n[k] = o[k];
+  } catch (e) { /* nothing to keep */ }
+  return n;
 }
 let saveWarned = false;
 function save() {
@@ -58,48 +74,34 @@ function merge() {
   S.added = S.added.filter(i => !committed.has(i.id));   // it has since been committed to the repo
   items = [...repo.items, ...S.added].filter(i => !S.removed.includes(i.id)).map(i => {
     const st = S.status[i.id] || {};
-    return { notes: "", color: "", ...i, ...(S.edits[i.id] || {}), status: st.status || i.status || "home", laundry: st.laundry ?? !!i.laundry, tripId: st.tripId ?? i.tripId ?? null, from: st.from ?? i.from ?? null };
+    return { notes: "", color: "", ...i, ...(S.edits[i.id] || {}), status: st.status || i.status || DEFAULT, laundry: st.laundry ?? !!i.laundry, from: st.from ?? i.from ?? null };
   });
+  // the open trip's list is the truth about what is on a trip
+  const t = cur(), on = new Set(t ? t.list.map(e => e.id) : []);
+  items.forEach(i => { if (on.has(i.id) !== (i.status === "trip")) i.status = on.has(i.id) ? "trip" : i.from || DEFAULT; });
 }
 const item = id => items.find(i => i.id === id);
-const trip = id => S.trips.find(t => t.id === id);
-const setSt = (id, patch) => { const i = item(id); S.status[id] = { status: i.status, laundry: i.laundry, tripId: i.tripId, from: i.from, ...patch }; Object.assign(i, S.status[id]); };
-const baseTrip = () => S.trips.find(t => t.type === "base" && !t.returned);
-const openSide = () => S.trips.filter(t => t.type !== "base" && !t.returned);
-const entry = (t, id) => t && t.list.find(e => e.id === id);
+const cur = () => S.trips.find(t => !t.done);
+const entry = id => cur()?.list.find(e => e.id === id);
+const setSt = (id, patch) => { const i = item(id); S.status[id] = { status: i.status, laundry: i.laundry, from: i.from, ...patch }; Object.assign(i, S.status[id]); };
 
-/* One rule for every place you can check something in or out.
-   Packing lists and locations can't disagree because both change here. */
-function moveTo(id, where, tripId) {
+/* The one place a location changes, so the trip list always matches. */
+function moveTo(id, where) {
   const i = item(id);
-  if (i.status === "trip") { const e = entry(trip(i.tripId), id); if (e) e.packed = false; }
   if (where === "trip") {
-    const t = trip(tripId); let e = entry(t, id);
-    if (!e) t.list.push(e = { id, packed: false });
-    e.packed = true;
-    setSt(id, { status: "trip", tripId, from: i.status === "trip" ? i.from : i.status });
-    return;
+    if (entry(id)) return;
+    if (!cur()) S.trips.push({ id: newId("trip", new Set(S.trips.map(t => t.id))), date: "", done: false, list: [] });
+    cur().list.push({ id, have: false });
+    return setSt(id, { status: "trip", from: i.status });
   }
-  const b = baseTrip();
-  if (b) {
-    let e = entry(b, id);
-    if (where === "prague") { if (!e) b.list.push(e = { id, packed: true }); e.packed = true; }
-    else if (e) e.packed = false;
-  }
-  setSt(id, { status: where, tripId: null, from: null });
+  const t = cur();
+  if (t) t.list = t.list.filter(e => e.id !== id);
+  setSt(id, { status: where, from: null });
 }
-function setPacked(t, id, on) {
-  if (t.type === "base") moveTo(id, on ? "prague" : "home");
-  else if (on) moveTo(id, "trip", t.id);
-  else moveTo(id, item(id).from || "home");
-}
-function returnTrip(t) {
-  items.forEach(i => {
-    if (t.type === "base" ? i.status === "prague" : i.status === "trip" && i.tripId === t.id)
-      setSt(i.id, { status: t.type === "base" ? "home" : i.from || "home", tripId: null, from: null });
-  });
-  // list keeps its ticks as a record of what went
-  t.returned = true;
+function endTrip() {
+  const t = cur();
+  t.list.forEach(e => item(e.id) && setSt(e.id, { status: item(e.id).from || DEFAULT, from: null }));
+  t.done = true;   // the list stays as a record of what went
 }
 
 /* Every change goes through here: snapshot, change, save, redraw, offer undo. */
@@ -136,8 +138,7 @@ const img = i => i.image || photos[i.id]
 document.addEventListener("error", e => { if (e.target.matches?.("[data-img]")) { e.target.hidden = true; e.target.nextElementSibling.hidden = false; } }, true);
 
 const badge = i => {
-  const label = i.status === "trip" ? (trip(i.tripId)?.name || "On a trip") : STATUS[i.status];
-  return `<span class="badges"><span class="badge ${i.status}" data-s="${i.status}">${esc(label)}</span>${i.laundry ? '<span class="badge" data-s="laundry">Wash</span>' : ""}</span>`;
+  return `<span class="badges"><span class="badge ${i.status}" data-s="${i.status}">${STATUS[i.status]}</span>${i.laundry ? '<span class="badge" data-s="laundry">Wash</span>' : ""}</span>`;
 };
 const seg = i => `<div class="seg" role="group" aria-label="Where is ${esc(i.name)}?">${[...Object.entries(STATUS), ["laundry", "Wash"]].map(([k, l]) =>
   `<button data-act="status" data-id="${esc(i.id)}" data-s="${k}" aria-pressed="${k === "laundry" ? i.laundry : i.status === k}">${l}</button>`).join("")}</div>`;
@@ -169,33 +170,26 @@ function results() {
 }
 function viewPrague() {
   const here = items.filter(i => i.status === "prague"), home = items.filter(i => i.status === "home"), away = items.filter(i => i.status === "trip");
-  const w = ui.prague === "with", list = w ? here : home, b = baseTrip();
-  return `<div class="head"><h1>${w ? "With me in Prague" : "Left at home"}</h1><p class="soft">${w ? plural(here.length, "item") + (away.length ? `, plus ${away.length} away on a side trip` : "") : plural(home.length, "item")}${b ? ` · ${dates(b)}` : ""}</p></div>
-  <div class="switch" role="group" aria-label="Show"><button data-act="pv" data-v="with" aria-pressed="${w}">With me (${here.length})</button><button data-act="pv" data-v="home" aria-pressed="${!w}">At home (${home.length})</button></div>
+  const w = ui.prague === "with", list = w ? here : home;
+  return `<div class="head"><h1>${w ? "In Prague" : "Left at home"}</h1><p class="soft">${plural(list.length, "piece")}${w && away.length ? `, plus ${away.length} on a trip` : ""}</p></div>
+  <div class="switch" role="group" aria-label="Show"><button data-act="pv" data-v="with" aria-pressed="${w}">In Prague (${here.length})</button><button data-act="pv" data-v="home" aria-pressed="${!w}">At home (${home.length})</button></div>
   <div style="height:12px"></div>
-  ${list.length ? grouped(list) : `<div class="empty"><p>${w ? "Nothing is checked out to Prague yet. Tap Prague on any item, or tick things off your packing list." : "Nothing is left at home."}</p>${w && b ? `<a class="btn" href="#trip/${esc(b.id)}">Open packing list</a>` : ""}</div>`}
-  ${w && away.length ? `<div class="group"><h2>Away on a side trip</h2><span class="soft num">${away.length}</span></div>${grid(away)}` : ""}`;
+  ${list.length ? grouped(list) : `<div class="empty"><p>${w ? "Nothing is in Prague right now." : "Nothing is marked as left at home. Tap Home on a piece to move it here."}</p></div>`}
+  ${w && away.length ? `<div class="group"><h2>On a trip</h2><span class="soft num">${away.length}</span></div>${grid(away)}` : ""}`;
 }
-const tripItems = t => t.list.filter(e => item(e.id));
-function viewTrips() {
-  const row = t => { const l = tripItems(t), p = l.filter(e => e.packed).length;
-    return `<a class="trip ${t.returned ? "done" : ""}" href="#trip/${esc(t.id)}"><span><h2>${esc(t.name)}</h2><span class="soft">${esc(dates(t))}</span></span><span class="num">${t.returned ? "Returned" : `${p}/${l.length} packed`}</span></a>`; };
-  const open = S.trips.filter(t => !t.returned), done = S.trips.filter(t => t.returned);
-  return `<div class="narrow"><div class="head"><h1>Trips</h1></div>${open.map(row).join("") || '<div class="empty">No trips yet.</div>'}
-  <div class="head"><button class="btn" data-act="new-trip">New trip</button></div>${done.length ? `<div class="head"><h2>Past trips</h2></div>${done.map(row).join("")}` : ""}</div>`;
-}
-function viewTrip(id) {
-  const t = trip(id);
-  if (!t) return `<div class="empty"><p>That trip doesn't exist any more.</p><a class="btn" href="#trips">All trips</a></div>`;
-  const l = tripItems(t), p = l.filter(e => e.packed).length, its = l.map(e => ({ ...item(e.id), packed: e.packed }));
-  const line = i => {
-    const other = i.status === "trip" && i.tripId !== t.id ? `On ${trip(i.tripId)?.name || "another trip"}` : t.type !== "base" && !i.packed && i.status === "home" && baseTrip() ? "Left at home" : "";
-    return `<div class="line"><label><input type="checkbox" data-act="pack" data-id="${esc(i.id)}" ${i.packed ? "checked" : ""} ${t.returned ? "disabled" : ""}><span class="thumb">${img(i)}</span><span class="what"><span class="nm">${esc(i.name)}</span>${other || i.laundry ? `<small>${esc([other, i.laundry && "Needs washing"].filter(Boolean).join(" · "))}</small>` : ""}</span></label>${t.returned ? "" : `<button class="x" data-act="unlist" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.name)} from list">×</button>`}</div>`; };
-  return `<div class="narrow"><div class="head"><a class="soft back" href="#trips">All trips</a><h1>${esc(t.name)}</h1><p class="soft">${esc(dates(t))}${t.returned ? " · Returned" : ""}</p>
-    <p class="num"><b>${p} of ${l.length}</b> packed</p><div class="bar"><i style="width:${l.length ? p / l.length * 100 : 0}%"></i></div></div>
-  <div class="counts num">${byCat(its).map(([c, x]) => `<span><b>${x.length}</b> ${esc(c)}</span>`).join("")}</div>
-  <div class="head actions" style="flex-direction:row;padding-top:0">${t.returned ? `<button class="btn alt" data-act="reopen">Reopen trip</button>` : `<button class="btn" data-act="pick">Add clothes</button><button class="btn alt" data-act="return">Mark returned</button>`}<button class="btn alt" data-act="edit-trip">Edit</button></div>
-  ${l.length ? byCat(its).map(([c, x]) => `<div class="group" style="padding-bottom:10px"><h2>${esc(cap(c))}</h2><span class="soft num">${x.filter(i => i.packed).length}/${x.length}</span></div>${x.map(line).join("")}`).join("") : `<div class="empty">Nothing on this list yet. Add clothes to start packing.</div>`}</div>`;
+const known = t => t.list.filter(e => item(e.id));
+function viewTrip() {
+  const t = cur(), l = t ? known(t) : [], have = l.filter(e => e.have).length, left = l.length - have;
+  const past = S.trips.filter(x => x.done && known(x).length).reverse();
+  const line = i => `<div class="line"><label><input type="checkbox" data-act="have" data-id="${esc(i.id)}" ${entry(i.id).have ? "checked" : ""}><span class="thumb">${img(i)}</span><span class="what"><span class="nm">${esc(i.name)}</span>${i.laundry ? "<small>Needs washing</small>" : ""}</span></label><button class="x" data-act="off-trip" data-id="${esc(i.id)}" aria-label="Take ${esc(i.name)} off the trip">×</button></div>`;
+  const now = !l.length
+    ? `<div class="head"><h1>Trip</h1></div><div class="empty" style="padding-top:8px"><p>Tap Trip on each piece you're taking. It all shows up here, ready to check off when you pack up to leave.</p><button class="btn" data-act="pick">Choose clothes</button></div>`
+    : `<div class="head"><h1>Trip</h1><label class="when"><span>Leaving</span><input type="date" id="trip-date" value="${esc(t.date)}"></label>
+      <p class="num"><b>${have} of ${l.length}</b> checked${left ? "" : ". You have everything."}</p><div class="bar"><i style="width:${have / l.length * 100}%"></i></div></div>
+    <div class="counts num">${byCat(l.map(e => item(e.id))).map(([c, x]) => `<span><b>${x.length}</b> ${esc(x.length === 1 ? c.replace(/s$/, "") : c)}</span>`).join("")}</div>
+    <div class="head actions" style="flex-direction:row;padding-top:0"><button class="btn" data-act="end">Back in Prague</button><button class="btn alt" data-act="pick">Add clothes</button>${have ? `<button class="link" data-act="uncheck">Uncheck all</button>` : ""}</div>
+    ${byCat(l.map(e => item(e.id))).map(([c, x]) => `<div class="group" style="padding-bottom:10px"><h2>${esc(cap(c))}</h2><span class="soft num">${x.filter(i => entry(i.id).have).length}/${x.length}</span></div>${x.map(line).join("")}`).join("")}`;
+  return `<div class="narrow">${now}${past.length ? `<div class="head"><h2>Past trips</h2></div>${past.map(p => `<button class="triprow" data-act="past" data-id="${esc(p.id)}"><h2>${esc(tripName(p))}</h2><span class="soft num">${plural(known(p).length, "piece")}</span></button>`).join("")}` : ""}</div>`;
 }
 const slotItems = cats => items.filter(i => cats.includes(i.category) && (ui.lookFrom === "all" || i.status === "prague"));
 function viewOutfits() {
@@ -230,29 +224,24 @@ function itemForm(id) {
     <label class="field"><span>Notes</span><textarea name="notes" rows="2" maxlength="400">${esc(i.notes)}</textarea></label>
     <button class="btn wide">${id ? "Save" : "Add to closet"}</button>${id ? `<button type="button" class="link" data-act="del-item" data-id="${esc(id)}">Remove from closet</button>` : ""}</form>`);
 }
-function tripForm(id, thenItem) {
-  const t = id ? trip(id) : { name: "", start: "", end: "", type: "side" };
-  openSheet(id ? "Edit trip" : "New trip", `<form class="sb" data-form="trip" data-id="${esc(id || "")}" data-then="${esc(thenItem || "")}">
-    <label class="field"><span>Name</span><input name="name" required maxlength="60" placeholder="Weekend in Vienna" value="${esc(t.name)}"></label>
-    <div class="two"><label class="field"><span>Leave</span><input type="date" name="start" value="${esc(t.start)}"></label><label class="field"><span>Back</span><input type="date" name="end" value="${esc(t.end)}"></label></div>
-    <button class="btn wide">${id ? "Save" : "Create trip"}</button>${id ? `<button type="button" class="link" data-act="del-trip" data-id="${esc(id)}">Delete trip</button>` : ""}</form>`);
-}
-function tripPicker(act, id, title) {
-  const list = act === "to-trip" ? openSide() : S.trips.filter(t => !t.returned);
-  openSheet(title, `<div>${list.map(t => `<button class="trip" style="width:100%;text-align:left" data-act="${act}" data-id="${esc(id)}" data-trip="${esc(t.id)}"><span><h2>${esc(t.name)}</h2><span class="soft">${esc(dates(t))}</span></span></button>`).join("")}</div><div class="sb"><button class="btn wide" data-act="new-trip" data-then="${act === "to-trip" ? esc(id) : ""}">New trip</button></div>`);
-}
 function pickSheet() {
-  const t = trip(route()[1]);
-  // on a side trip you pack from Prague, so those come first
-  const near = i => t.type === "base" ? 0 : i.status === "home" ? 1 : 0;
-  const pool = byCat(items).map(([c, l]) => [c, [...l].sort((a, b) => near(a) - near(b))]);
-  const top = sheet.scrollTop;
-  openSheet("Add clothes", `${pool.map(([c, l]) => `<div class="group"><h2>${esc(cap(c))}</h2><span class="soft num">${l.filter(i => entry(t, i.id)).length} of ${l.length}</span></div><div class="pick">${l.map(i => `<button data-act="list" data-id="${esc(i.id)}" aria-pressed="${!!entry(t, i.id)}"><span class="pic">${img(i)}</span>${esc(i.name)}${t.type !== "base" && i.status === "home" ? '<br><span class="soft">At home</span>' : ""}</button>`).join("")}</div>`).join("")}<div class="sf"><button class="btn wide" data-act="close">Done, ${plural(tripItems(t).length, "item")} on the list</button></div>`, pickSheet);
+  // clothes you have with you come first
+  const near = i => i.status === "home" ? 1 : 0, top = sheet.scrollTop, n = items.filter(i => i.status === "trip").length;
+  openSheet("Choose clothes", `${byCat(items).map(([c, l]) => `<div class="group"><h2>${esc(cap(c))}</h2><span class="soft num">${l.filter(i => i.status === "trip").length} of ${l.length}</span></div><div class="pick">${[...l].sort((a, b) => near(a) - near(b)).map(i => `<button data-act="list" data-id="${esc(i.id)}" aria-pressed="${i.status === "trip"}"><span class="pic">${img(i)}</span>${esc(i.name)}${i.status === "home" ? '<br><span class="soft">At home</span>' : ""}</button>`).join("")}</div>`).join("")}<div class="sf"><button class="btn wide" data-act="close">Done, ${plural(n, "piece")} on the trip</button></div>`, pickSheet);
   sheet.scrollTop = top;
+}
+const thumbs = ids => `<div class="pick">${ids.map(item).filter(Boolean).map(i => `<div style="font-size:13px;line-height:1.25"><div class="pic">${img(i)}</div>${esc(i.name)}</div>`).join("")}</div>`;
+function missingSheet() {
+  const m = known(cur()).filter(e => !e.have).map(e => e.id);
+  openSheet(`${plural(m.length, "piece")} not checked`, `${thumbs(m)}<div class="sb"><button class="btn wide" data-act="close">Keep checking</button><button class="btn alt wide" data-act="end-now">I have it all, end trip</button></div>`);
+}
+function pastSheet(id) {
+  const t = S.trips.find(x => x.id === id);
+  openSheet(tripName(t), `${thumbs(t.list.map(e => e.id))}<div class="sb"><button class="btn wide" data-act="again" data-id="${esc(id)}">Take these again</button><button class="link" data-act="del-trip" data-id="${esc(id)}">Delete this trip</button></div>`);
 }
 function outfitSheet(id) {
   const o = S.outfits.find(x => x.id === id); if (!o) return closeSheet();
-  openSheet(o.name, `<div class="sb">${o.items.map(item).filter(Boolean).map(i => `<div><div class="pic" style="max-width:260px">${img(i)}${badge(i)}</div><p style="text-align:center">${esc(i.name)}</p></div>`).join("")}<button class="btn wide" data-act="outfit-trip" data-id="${esc(id)}">Add to a packing list</button><button class="link" data-act="del-outfit" data-id="${esc(id)}">Delete outfit</button></div>`);
+  openSheet(o.name, `<div class="sb">${o.items.map(item).filter(Boolean).map(i => `<div><div class="pic" style="max-width:260px">${img(i)}${badge(i)}</div><p style="text-align:center">${esc(i.name)}</p></div>`).join("")}<button class="btn wide" data-act="outfit-trip" data-id="${esc(id)}">Take on a trip</button><button class="link" data-act="del-outfit" data-id="${esc(id)}">Delete outfit</button></div>`);
 }
 function backupSheet() {
   const mine = S.added.filter(i => photos[i.id]).length + Object.keys(S.edits).filter(k => photos[k]).length;
@@ -266,24 +255,24 @@ function backupSheet() {
 
 /* ---------- export / import ---------- */
 function fullState() {
-  return { items: items.map(({ from, tripId, ...i }) => ({ id: i.id, name: i.name, category: i.category, color: i.color, image: photos[i.id] ? `images/${i.id}.jpg` : i.image, status: i.status, laundry: i.laundry, ...(tripId ? { tripId, from } : {}), notes: i.notes })), trips: S.trips, outfits: S.outfits };
+  return { items: items.map(i => ({ id: i.id, name: i.name, category: i.category, color: i.color, image: photos[i.id] ? `images/${i.id}.jpg` : i.image, status: i.status, laundry: i.laundry, ...(i.status === "trip" && i.from ? { from: i.from } : {}), notes: i.notes })), trips: S.trips, outfits: S.outfits };
 }
 function download(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 async function importFile(file) {
   let d;
   try { d = JSON.parse(await file.text()); } catch (e) { return toast("That file isn't valid JSON. Nothing was changed."); }
   const okItems = Array.isArray(d.items) && d.items.every(i => i && typeof i.id === "string" && typeof i.name === "string" && typeof i.category === "string");
-  const okTrips = !d.trips || Array.isArray(d.trips) && d.trips.every(t => t && typeof t.id === "string" && typeof t.name === "string" && Array.isArray(t.list));
+  const okTrips = !d.trips || Array.isArray(d.trips) && d.trips.every(t => t && typeof t.id === "string" && Array.isArray(t.list));
   const okLooks = !d.outfits || Array.isArray(d.outfits) && d.outfits.every(o => o && typeof o.id === "string" && Array.isArray(o.items));
   if (!okItems || !okTrips || !okLooks) return toast("That doesn't look like a closet backup. Nothing was changed.");
   try { for (const [id, url] of Object.entries(d.photos || {})) if (/^data:image\//.test(url)) await db.put(id, url); }
   catch (e) { toast("Couldn't store the photos in that backup."); }
   change("Backup imported", () => {
     const n = freshState(), known = new Map(repo.items.map(i => [i.id, i])), inFile = new Set(d.items.map(i => i.id));
-    n.trips = clone(d.trips || []); n.outfits = clone(d.outfits || []);
+    n.trips = cleanTrips(d.trips); n.outfits = clone(d.outfits || []);
     n.removed = (d.removed || []).filter(id => !inFile.has(id));
     d.items.forEach(i => {
-      n.status[i.id] = { status: STATUS[i.status] ? i.status : "home", laundry: !!i.laundry, tripId: i.tripId || null, from: i.from || null };
+      n.status[i.id] = { status: STATUS[i.status] ? i.status : DEFAULT, laundry: !!i.laundry, from: i.from || null };
       const r = known.get(i.id), f = { name: i.name, category: i.category, color: i.color || "", notes: i.notes || "" };
       if (!r) n.added.push({ id: i.id, ...f, image: i.image || "" });
       else if (Object.keys(f).some(k => f[k] !== (r[k] || ""))) n.edits[i.id] = f;
@@ -302,7 +291,7 @@ async function squarePhoto(file) {
 }
 
 /* ---------- actions ---------- */
-const placeMsg = i => i.status === "trip" ? `Packed for ${trip(i.tripId).name}` : i.status === "prague" ? "Checked out to Prague" : "Checked in at home";
+const placeMsg = i => i.status === "trip" ? `On the trip, ${plural(known(cur()).length, "piece")} so far` : i.status === "prague" ? "In Prague" : "At home";
 const actions = {
   close: closeSheet,
   item: d => itemSheet(d.id), "edit-item": d => itemForm(d.id), "add-item": () => itemForm(),
@@ -310,34 +299,30 @@ const actions = {
     const i = item(d.id), again = () => sheet.open && sheet.redraw && sheet.redraw();
     if (d.s === "laundry") { change(i.laundry ? "Marked clean" : "Needs washing", () => setSt(d.id, { laundry: !i.laundry })); return again(); }
     if (d.s === i.status && d.s !== "trip") return;
-    if (d.s === "trip") {
-      const t = openSide();
-      if (i.status === "trip" ? t.length < 2 : false) return;
-      if (t.length !== 1) return t.length ? tripPicker("to-trip", d.id, "Which trip?") : tripForm("", d.id);
-      change("", () => moveTo(d.id, "trip", t[0].id));
-    } else change("", () => moveTo(d.id, d.s));
-    again();
-    undoable(placeMsg(item(d.id)));
+    // tapping Trip a second time takes it off again
+    change("", () => moveTo(d.id, d.s !== "trip" ? d.s : i.status === "trip" ? i.from || DEFAULT : "trip"));
+    again(); undoable(placeMsg(item(d.id)));
   },
-  "to-trip"(d) { closeSheet(); change(`Packed for ${trip(d.trip).name}`, () => moveTo(d.id, "trip", d.trip)); },
   "f-status": d => { ui.status = ui.status === d.v ? "" : d.v; render(); },
   "f-cat": d => { ui.cat = d.v; render(); },
   "f-color": d => { ui.color = ui.color === d.v ? "" : d.v; render(); },
   clear: () => { ui.cat = ui.color = ui.status = ui.q = ""; render(); },
   pv: d => { ui.prague = d.v; render(); }, lf: d => { ui.lookFrom = d.v; ui.look = {}; render(); },
-  "new-trip": d => tripForm("", d.then), "edit-trip": () => tripForm(route()[1]), pick: pickSheet,
-  pack(d, el) { const t = trip(route()[1]), on = el.checked; change("", () => setPacked(t, d.id, on)); },
-  list(d) { const t = trip(route()[1]); change("", () => { const e = entry(t, d.id); if (!e) t.list.push({ id: d.id, packed: t.type === "base" ? item(d.id).status !== "home" : false }); else { if (e.packed) setPacked(t, d.id, false); t.list = t.list.filter(x => x.id !== d.id); } }); pickSheet(); },
-  unlist(d) { const t = trip(route()[1]); change("Removed from list", () => { if (entry(t, d.id).packed) setPacked(t, d.id, false); t.list = t.list.filter(x => x.id !== d.id); }); },
-  return() { const t = trip(route()[1]); change(t.type === "base" ? "Everything is checked back in at home" : "Trip returned, everything is checked back in", () => returnTrip(t)); },
-  reopen() { const t = trip(route()[1]); change("Trip reopened", () => { t.returned = false; t.list.forEach(e => { const i = item(e.id); e.packed = t.type === "base" && !!i && i.status !== "home"; }); }); },
-  "del-trip"(d) { const t = trip(d.id); closeSheet(); change("Trip deleted", () => { if (!t.returned && t.type !== "base") returnTrip(t); S.trips = S.trips.filter(x => x.id !== d.id); }); location.hash = "trips"; },
+  pick: pickSheet,
+  have(d, el) { const on = el.checked; change("", () => entry(d.id).have = on); },
+  list(d) { const i = item(d.id); change("", () => moveTo(d.id, i.status === "trip" ? i.from || DEFAULT : "trip")); pickSheet(); },
+  "off-trip"(d) { change("Taken off the trip", () => moveTo(d.id, item(d.id).from || DEFAULT)); },
+  uncheck() { change("All unchecked", () => cur().list.forEach(e => e.have = false)); },
+  end() { known(cur()).some(e => !e.have) ? missingSheet() : actions["end-now"](); },
+  "end-now"() { closeSheet(); change("Trip done, everything is back in Prague", endTrip); scrollTo(0, 0); },
+  past: d => pastSheet(d.id),
+  again(d) { const l = S.trips.find(t => t.id === d.id).list.map(e => e.id).filter(item); closeSheet(); change("Added to your trip", () => l.forEach(id => moveTo(id, "trip"))); scrollTo(0, 0); },
+  "del-trip"(d) { closeSheet(); change("Trip deleted", () => S.trips = S.trips.filter(t => t.id !== d.id)); },
   "del-item"(d) { closeSheet(); change("Removed from closet", () => { S.trips.forEach(t => t.list = t.list.filter(e => e.id !== d.id)); S.outfits.forEach(o => o.items = o.items.filter(x => x !== d.id)); if (S.added.some(i => i.id === d.id)) S.added = S.added.filter(i => i.id !== d.id); else S.removed.push(d.id); }); },
   slot(d) { const l = [null, ...slotItems(SLOTS.find(s => s[0] === d.k)[1]).map(i => i.id)]; const at = Math.max(0, l.indexOf(ui.look[d.k] ?? null)); ui.look[d.k] = l[(at + +d.d + l.length) % l.length]; render(); },
   outfit: d => outfitSheet(d.id),
   "del-outfit"(d) { closeSheet(); change("Outfit deleted", () => S.outfits = S.outfits.filter(o => o.id !== d.id)); },
-  "outfit-trip": d => tripPicker("outfit-to", d.id, "Which packing list?"),
-  "outfit-to"(d) { const t = trip(d.trip), o = S.outfits.find(x => x.id === d.id); closeSheet(); change(`Added to ${t.name}`, () => o.items.filter(item).forEach(id => entry(t, id) || t.list.push({ id, packed: t.type === "base" && item(id).status !== "home" }))); },
+  "outfit-trip"(d) { const o = S.outfits.find(x => x.id === d.id); closeSheet(); change("Added to your trip", () => o.items.filter(item).forEach(id => moveTo(id, "trip"))); },
   "open-backup": backupSheet,
   export() { const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; const ph = {}; items.forEach(i => { if (photos[i.id]) ph[i.id] = photos[i.id]; });
     download(`closet-backup-${day}.json`, new Blob([JSON.stringify({ ...fullState(), removed: S.removed, photos: ph }, null, 2)], { type: "application/json" })); toast("Backup exported"); },
@@ -361,7 +346,8 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   const el = e.target;
-  if (el.dataset.act === "pack") actions.pack(el.dataset, el);
+  if (el.dataset.act === "have") actions.have(el.dataset, el);
+  if (el.id === "trip-date") change("", () => cur().date = el.value);
   if (el.dataset.act === "import" && el.files[0]) importFile(el.files[0]);
 });
 document.addEventListener("input", e => {
@@ -372,17 +358,6 @@ document.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f)), id = f.dataset.id, name = v.name.trim();
   if (!name) return toast("Give it a name first.");
-  if (f.dataset.form === "trip") {
-    if (v.start && v.end && v.end < v.start) return toast("The return date is before you leave.");
-    const then = f.dataset.then, tid = id || newId(name, new Set(S.trips.map(t => t.id)));
-    closeSheet();
-    change(id ? "Trip saved" : then ? `Packed for ${name}` : "", () => {
-      if (id) Object.assign(trip(id), { name, start: v.start, end: v.end });
-      else S.trips.push({ id: tid, name, type: "side", start: v.start, end: v.end, returned: false, list: [] });
-      if (then) moveTo(then, "trip", tid);
-    });
-    if (!id && !then) location.hash = `trip/${tid}`;
-  }
   if (f.dataset.form === "item") {
     const iid = id || newId(name, new Set([...repo.items, ...S.added].map(i => i.id)));
     if (v.photo?.size) {
@@ -392,7 +367,7 @@ document.addEventListener("submit", async e => {
     }
     const fields = { name, category: v.category, color: v.color, notes: v.notes.trim() };
     closeSheet();
-    change(id ? "Item saved" : "Added to closet", () => { if (id) S.edits[id] = fields; else S.added.push({ id: iid, ...fields, image: "", status: "home" }); });
+    change(id ? "Item saved" : "Added to closet", () => { if (id) S.edits[id] = fields; else S.added.push({ id: iid, ...fields, image: "", status: DEFAULT }); });
   }
   if (f.dataset.form === "look") {
     const list = SLOTS.map(([k]) => ui.look[k]).filter(x => item(x));
@@ -404,14 +379,14 @@ document.addEventListener("submit", async e => {
 /* ---------- routing + start ---------- */
 const route = () => decodeURIComponent(location.hash.slice(1) || "closet").split("/");
 function render() {
-  const [v, id] = route(), view = $("#view");
+  const [v] = route(), view = $("#view");
   // keep sideways scroll and keyboard focus where they were
   const rows = [...document.querySelectorAll("#view .row")].map(r => r.scrollLeft), a = document.activeElement;
   const back = a && a.dataset?.act && view.contains(a) ? Object.entries(a.dataset).map(([k, x]) => `[data-${k}="${CSS.escape(x)}"]`).join("") : "";
-  view.innerHTML = ({ prague: viewPrague, trips: viewTrips, trip: () => viewTrip(id), outfits: viewOutfits }[v] || viewCloset)();
+  view.innerHTML = ({ prague: viewPrague, trip: viewTrip, trips: viewTrip, outfits: viewOutfits }[v] || viewCloset)();
   document.querySelectorAll("#view .row").forEach((r, i) => r.scrollLeft = rows[i] || 0);
   if (back) $(back, view)?.focus({ preventScroll: true });
-  const tab = v === "trip" ? "trips" : v;
+  const tab = v === "trips" ? "trip" : v;
   document.querySelectorAll("[data-nav]").forEach(n => n.dataset.nav === tab || (n.dataset.nav === "closet" && view.querySelector(".where")) ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
 }
 addEventListener("hashchange", () => { closeSheet(); render(); scrollTo(0, 0); });

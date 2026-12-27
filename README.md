@@ -1,6 +1,6 @@
 # Digital closet
 
-What I own, what's with me in Prague, and what's packed for side trips. Plain HTML, CSS and JavaScript with no build step.
+What I own, what's in Prague, and what I'm taking on a trip. Plain HTML, CSS and JavaScript with no build step.
 
 ## Try it on your computer
 
@@ -26,23 +26,25 @@ Open http://localhost:8000. Opening `index.html` by double-clicking won't work, 
 
 ## Check in and check out
 
-Each item has four buttons:
+Everything starts in Prague. Each piece has four buttons:
 
 | Button | Meaning |
 |---|---|
-| Home | Not traveling with me |
-| Prague | I took it abroad |
-| Trip | Packed for a side trip |
+| Prague | In Prague with me (the default) |
+| Trip | I'm taking it on my trip. Tap again to take it off |
+| Home | Left at home |
 | Wash | Needs washing. This is a marker on top of the location, so a dirty shirt in Prague still counts as in Prague |
 
-The four numbers at the top of Closet show how many items are in each place. Tap one to see only those. The Prague tab shows what's with you and what you left at home.
+The four numbers at the top of Closet show how many pieces are in each place. Tap one to see only those.
 
 ## Trips
 
-- **Trips > New trip**, then **Add clothes**. Tick each item as it goes in the bag.
-- Ticking an item moves it: on "Prague — Spring 2027" it's checked out to Prague, on any other trip it's marked On trip.
-- Tapping Prague on an item also adds it to the Prague packing list, already ticked. Tapping Trip packs it for your open side trip, or asks which one.
-- **Mark returned** checks everything back in. After a side trip, each item goes back to where it was before (Prague or home). After Prague, everything goes home.
+1. Tap **Trip** on every piece you're taking. There's nothing to fill in.
+2. In the **Trip** tab, set the date you leave, if you want one.
+3. When you pack up, tick each piece as it goes in the bag. **Uncheck all** starts the check over, for example for the way back.
+4. Tap **Back in Prague** to end the trip. If anything isn't ticked, it shows you what's missing first. Everything then goes back to where it was.
+
+Past trips stay at the bottom of the Trip tab. Open one and tap **Take these again** to pack the same clothes.
 
 ## Add an item
 
@@ -52,7 +54,7 @@ The four numbers at the top of Closet show how many items are in each place. Tap
 2. Run `python3 clean_images.py`.
 3. Add one entry to `items` in `closet.json`, with a comma between entries:
 
-       {"id": "white-sneakers", "name": "White Sneakers", "category": "shoes", "color": "white", "image": "images/white-sneakers.jpg", "status": "home", "notes": ""}
+       {"id": "white-sneakers", "name": "White Sneakers", "category": "shoes", "color": "white", "image": "images/white-sneakers.jpg", "status": "prague", "notes": ""}
 
 4. Commit and push.
 
@@ -129,4 +131,4 @@ Changes save in the browser you make them in. Phone and laptop don't sync. Under
 - **Copy state as JSON** copies a full `closet.json`. Paste it over the one in the repo and commit. If you added photos in the app, also download them there and put them in `images/`.
 - **Discard my changes and use closet.json** makes this device match the repo. New items you add to `closet.json` show up without this; changed statuses and trips don't, because the device's own version wins.
 
-Export a backup before you fly.
+Export a backup before each trip.
