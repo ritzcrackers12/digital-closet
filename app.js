@@ -191,7 +191,7 @@ function viewTrip(id) {
   const line = i => {
     const other = i.status === "trip" && i.tripId !== t.id ? `On ${trip(i.tripId)?.name || "another trip"}` : t.type !== "base" && !i.packed && i.status === "home" && baseTrip() ? "Left at home" : "";
     return `<div class="line"><label><input type="checkbox" data-act="pack" data-id="${esc(i.id)}" ${i.packed ? "checked" : ""} ${t.returned ? "disabled" : ""}><span class="thumb">${img(i)}</span><span class="what"><span class="nm">${esc(i.name)}</span>${other || i.laundry ? `<small>${esc([other, i.laundry && "Needs washing"].filter(Boolean).join(" · "))}</small>` : ""}</span></label>${t.returned ? "" : `<button class="x" data-act="unlist" data-id="${esc(i.id)}" aria-label="Remove ${esc(i.name)} from list">×</button>`}</div>`; };
-  return `<div class="narrow"><div class="head"><a class="soft" href="#trips">All trips</a><h1>${esc(t.name)}</h1><p class="soft">${esc(dates(t))}${t.returned ? " · Returned" : ""}</p>
+  return `<div class="narrow"><div class="head"><a class="soft back" href="#trips">All trips</a><h1>${esc(t.name)}</h1><p class="soft">${esc(dates(t))}${t.returned ? " · Returned" : ""}</p>
     <p class="num"><b>${p} of ${l.length}</b> packed</p><div class="bar"><i style="width:${l.length ? p / l.length * 100 : 0}%"></i></div></div>
   <div class="counts num">${byCat(its).map(([c, x]) => `<span><b>${x.length}</b> ${esc(c)}</span>`).join("")}</div>
   <div class="head actions" style="flex-direction:row;padding-top:0">${t.returned ? `<button class="btn alt" data-act="reopen">Reopen trip</button>` : `<button class="btn" data-act="pick">Add clothes</button><button class="btn alt" data-act="return">Mark returned</button>`}<button class="btn alt" data-act="edit-trip">Edit</button></div>
@@ -200,8 +200,10 @@ function viewTrip(id) {
 const slotItems = cats => items.filter(i => cats.includes(i.category) && (ui.lookFrom === "all" || i.status === "prague"));
 function viewOutfits() {
   const slots = SLOTS.map(([k, cats]) => {
-    const l = slotItems(cats), i = l.find(x => x.id === ui.look[k]);
+    const l = slotItems(cats), i0 = () => l.find(x => x.id === ui.look[k]);
+    if (!(k in ui.look) && (k === "top" || k === "bottom") && l.length) ui.look[k] = l[0].id;   // never open on an empty page
     if (!l.length) return `<div class="slot none"><span></span><div class="mid"><div class="pic">No ${k === "shoes" ? k : k + "s"} ${ui.lookFrom === "all" ? "in your closet" : "in Prague"} yet</div></div><span></span></div>`.replace("outerwears", "outerwear");
+    const i = i0();
     return `<div class="slot"><button class="arrow" data-act="slot" data-k="${k}" data-d="-1" aria-label="Previous ${k}">‹</button><div class="mid">${i ? `<div class="pic">${img(i)}</div><small class="soft">${esc(i.name)}</small>` : `<div class="soft">No ${k}</div>`}</div><button class="arrow" data-act="slot" data-k="${k}" data-d="1" aria-label="Next ${k}">›</button></div>`;
   }).join("");
   const any = SLOTS.some(([k]) => item(ui.look[k]));
