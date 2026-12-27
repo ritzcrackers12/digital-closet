@@ -1,0 +1,15 @@
+# Secret: your Replicate token
+.env
+.env.*
+
+# Raw photos stay on your computer: they're large and carry location data
+raw-images/*
+!raw-images/README.md
+
+# Working files from clean_images.py
+regenerated/
+cutouts/
+qa/
+
+.DS_Store
+__pycache__/
