@@ -37,6 +37,14 @@ Everything starts in Prague. Each piece has four buttons:
 
 The four numbers at the top of Closet show how many pieces are in each place. Tap one to see only those.
 
+## Who can edit
+
+Visitors see a view-only closet. Tap **Edit** in the corner and enter the password to turn on editing; that device stays unlocked until you tap **Lock**. The buttons, trips and backups described here only show while editing is on.
+
+To set or change the password, run `python3 set_password.py`, then commit `owner.json`. Use a password you don't use anywhere else: only a scrambled version is published, but it's public, and a weak one could be guessed. If someone did get in, they could only change their own copy, never yours.
+
+After changing `app.js` or `styles.css`, change the `?v=` value after its name in `index.html` so phones load the new version right away.
+
 ## Trips
 
 1. Tap **Trip** on every piece you're taking. There's nothing to fill in.

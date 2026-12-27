@@ -10,6 +10,14 @@ const DEFAULT = "prague";
 const SLOTS = [["outerwear", ["outerwear"]], ["top", ["tops", "sweaters"]], ["bottom", ["bottoms"]], ["shoes", ["shoes"]]];
 const KEY = "digital-closet-v2", OLD_KEY = "digital-closet-v1";
 
+/* View-only until the owner's password is entered (owner.json holds a salted hash of it,
+   made by set_password.py). This hides the editing buttons. It isn't what protects the
+   closet: every device only ever changes its own copy. */
+const OWNER_KEY = "digital-closet-owner";
+const stored = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+let owner = null, editing = false;
+const VIEW_ACTIONS = new Set(["close", "item", "f-status", "f-cat", "f-color", "clear", "pv", "lf", "slot", "outfit", "edit-mode"]);
+
 /* ---------- small helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -140,7 +148,7 @@ document.addEventListener("error", e => { if (e.target.matches?.("[data-img]")) 
 const badge = i => {
   return `<span class="badges"><span class="badge ${i.status}" data-s="${i.status}">${STATUS[i.status]}</span>${i.laundry ? '<span class="badge" data-s="laundry">Wash</span>' : ""}</span>`;
 };
-const seg = i => `<div class="seg" role="group" aria-label="Where is ${esc(i.name)}?">${[...Object.entries(STATUS), ["laundry", "Wash"]].map(([k, l]) =>
+const seg = i => !editing ? "" : `<div class="seg" role="group" aria-label="Where is ${esc(i.name)}?">${[...Object.entries(STATUS), ["laundry", "Wash"]].map(([k, l]) =>
   `<button data-act="status" data-id="${esc(i.id)}" data-s="${k}" aria-pressed="${k === "laundry" ? i.laundry : i.status === k}">${l}</button>`).join("")}</div>`;
 const card = i => `<article class="card">
   <button class="pic" data-act="item" data-id="${esc(i.id)}" aria-label="Open ${esc(i.name)}">${img(i)}${badge(i)}</button>
@@ -156,7 +164,7 @@ function viewCloset() {
   return `<h1 class="sr">Closet</h1>
   <div class="where" role="group" aria-label="Filter by location">${[...Object.entries(STATUS), ["laundry", "Wash"]].map(([k, l]) =>
     `<button data-act="f-status" data-v="${k}" data-s="${k}" aria-pressed="${ui.status === k}"><b class="num">${n(k)}</b><span>${l}</span></button>`).join("")}</div>
-  <div class="tools"><div class="search"><input id="q" type="search" placeholder="Search ${items.length} items" aria-label="Search by name" value="${esc(ui.q)}" autocomplete="off"><button class="link" data-act="add-item">Add item</button></div>
+  <div class="tools"><div class="search"><input id="q" type="search" placeholder="Search ${items.length} items" aria-label="Search by name" value="${esc(ui.q)}" autocomplete="off">${editing ? '<button class="link" data-act="add-item">Add item</button>' : ""}</div>
   <div class="row" role="group" aria-label="Category">${["", ...cats].map(c => `<button data-act="f-cat" data-v="${esc(c)}" aria-pressed="${ui.cat === c}">${esc(c ? cap(c) : "All")}</button>`).join("")}</div>
   <div class="row" role="group" aria-label="Color">${cols.map(c => `<button data-act="f-color" data-v="${esc(c)}" aria-pressed="${ui.color === c}"><i class="dot" style="background:${COLORS[c] || "#ddd"}"></i>${esc(cap(c))}</button>`).join("")}</div></div>
   <div id="results">${results()}</div>`;
@@ -174,7 +182,7 @@ function viewPrague() {
   return `<div class="head"><h1>${w ? "In Prague" : "Left at home"}</h1><p class="soft">${plural(list.length, "piece")}${w && away.length ? `, plus ${away.length} on a trip` : ""}</p></div>
   <div class="switch" role="group" aria-label="Show"><button data-act="pv" data-v="with" aria-pressed="${w}">In Prague (${here.length})</button><button data-act="pv" data-v="home" aria-pressed="${!w}">At home (${home.length})</button></div>
   <div style="height:12px"></div>
-  ${list.length ? grouped(list) : `<div class="empty"><p>${w ? "Nothing is in Prague right now." : "Nothing is marked as left at home. Tap Home on a piece to move it here."}</p></div>`}
+  ${list.length ? grouped(list) : `<div class="empty"><p>${w ? "Nothing is in Prague right now." : `Nothing is marked as left at home.${editing ? " Tap Home on a piece to move it here." : ""}`}</p></div>`}
   ${w && away.length ? `<div class="group"><h2>On a trip</h2><span class="soft num">${away.length}</span></div>${grid(away)}` : ""}`;
 }
 const known = t => t.list.filter(e => item(e.id));
@@ -204,7 +212,7 @@ function viewOutfits() {
   return `<div class="look"><div class="head"><h1>Outfits</h1></div>
   <div class="switch" role="group" aria-label="Choose from"><button data-act="lf" data-v="all" aria-pressed="${ui.lookFrom === "all"}">Whole closet</button><button data-act="lf" data-v="prague" aria-pressed="${ui.lookFrom !== "all"}">Prague only</button></div>
   ${slots}<div class="slot" style="display:block"></div>
-  <form class="sb" data-form="look"><label class="field"><span>Outfit name</span><input name="name" maxlength="60" required value="${esc(ui.lookName)}"></label><button class="btn wide" ${any ? "" : "disabled"}>Save outfit</button></form></div>
+  ${!editing ? "" : `<form class="sb" data-form="look"><label class="field"><span>Outfit name</span><input name="name" maxlength="60" required value="${esc(ui.lookName)}"></label><button class="btn wide" ${any ? "" : "disabled"}>Save outfit</button></form>`}</div>
   ${S.outfits.length ? `<div class="group"><h2>Saved outfits</h2><span class="soft num">${S.outfits.length}</span></div><div class="looks">${S.outfits.map(o => { const l = o.items.map(item).filter(Boolean);
     return `<div><button class="collage" data-act="outfit" data-id="${esc(o.id)}" aria-label="Open ${esc(o.name)}">${l.slice(0, 4).map(i => `<span class="thumb">${img(i)}</span>`).join("")}</button><h3 style="font-size:15px;font-weight:500;margin-top:8px">${esc(o.name)}</h3></div>`; }).join("")}</div>` : ""}`;
 }
@@ -212,7 +220,7 @@ function viewOutfits() {
 /* ---------- sheets ---------- */
 function itemSheet(id) {
   const i = item(id); if (!i) return closeSheet();
-  openSheet(i.name, `<div class="sb"><div class="pic">${img(i)}${badge(i)}</div>${seg(i)}<p class="soft">${esc(cap(i.category))}${i.color ? ` · ${esc(cap(i.color))}` : ""}</p>${i.notes ? `<p>${esc(i.notes)}</p>` : ""}<button class="btn alt wide" data-act="edit-item" data-id="${esc(id)}">Edit details</button></div>`, () => itemSheet(id));
+  openSheet(i.name, `<div class="sb"><div class="pic">${img(i)}${badge(i)}</div>${seg(i)}<p class="soft">${esc(cap(i.category))}${i.color ? ` · ${esc(cap(i.color))}` : ""}</p>${i.notes ? `<p>${esc(i.notes)}</p>` : ""}${editing ? `<button class="btn alt wide" data-act="edit-item" data-id="${esc(id)}">Edit details</button>` : ""}</div>`, () => itemSheet(id));
 }
 function itemForm(id) {
   const i = id ? item(id) : { name: "", category: "tops", color: "black", notes: "" };
@@ -241,7 +249,7 @@ function pastSheet(id) {
 }
 function outfitSheet(id) {
   const o = S.outfits.find(x => x.id === id); if (!o) return closeSheet();
-  openSheet(o.name, `<div class="sb">${o.items.map(item).filter(Boolean).map(i => `<div><div class="pic" style="max-width:260px">${img(i)}${badge(i)}</div><p style="text-align:center">${esc(i.name)}</p></div>`).join("")}<button class="btn wide" data-act="outfit-trip" data-id="${esc(id)}">Take on a trip</button><button class="link" data-act="del-outfit" data-id="${esc(id)}">Delete outfit</button></div>`);
+  openSheet(o.name, `<div class="sb">${o.items.map(item).filter(Boolean).map(i => `<div><div class="pic" style="max-width:260px">${img(i)}${badge(i)}</div><p style="text-align:center">${esc(i.name)}</p></div>`).join("")}${editing ? `<button class="btn wide" data-act="outfit-trip" data-id="${esc(id)}">Take on a trip</button><button class="link" data-act="del-outfit" data-id="${esc(id)}">Delete outfit</button>` : ""}</div>`);
 }
 function backupSheet() {
   const mine = S.added.filter(i => photos[i.id]).length + Object.keys(S.edits).filter(k => photos[k]).length;
@@ -290,10 +298,32 @@ async function squarePhoto(file) {
   return c.toDataURL("image/jpeg", .82);
 }
 
+/* ---------- edit mode ---------- */
+function passwordSheet() {
+  if (!owner) return toast("No password has been set for this closet yet.");
+  openSheet("Edit closet", `<form class="sb" data-form="password"><label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label><p class="wrong" role="alert" hidden>Wrong password. Try again.</p><button class="btn wide">Unlock editing</button><p class="soft">Only the owner of this closet can make changes.</p></form>`);
+  $("[name=password]", sheet).focus();
+}
+async function hashOf(password) {
+  const bytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
+  const out = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: bytes(owner.salt), iterations: owner.iterations }, key, 256);
+  return [...new Uint8Array(out)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function setEditing(on) {
+  editing = on;
+  // until a device has been unlocked it shows the published closet, not leftovers from tapping around
+  S = on || stored(OWNER_KEY) !== null ? loadState() : freshState();
+  document.body.classList.toggle("editing", on);
+  merge(); render();
+}
+
 /* ---------- actions ---------- */
 const placeMsg = i => i.status === "trip" ? `On the trip, ${plural(known(cur()).length, "piece")} so far` : i.status === "prague" ? "In Prague" : "At home";
 const actions = {
   close: closeSheet,
+  "edit-mode": passwordSheet,
+  lock() { try { localStorage.setItem(OWNER_KEY, "locked"); } catch (e) { /* nothing stored */ } setEditing(false); scrollTo(0, 0); toast("Editing is locked"); },
   item: d => itemSheet(d.id), "edit-item": d => itemForm(d.id), "add-item": () => itemForm(),
   status(d) {
     const i = item(d.id), again = () => sheet.open && sheet.redraw && sheet.redraw();
@@ -341,11 +371,13 @@ function undoable(msg) { const snap = prevState; toast(msg, () => { S = JSON.par
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");
   if (!el || el.matches("input")) return;
+  if (!editing && !VIEW_ACTIONS.has(el.dataset.act)) return;
   prevState = JSON.stringify(S);
   actions[el.dataset.act]?.(el.dataset, el);
 });
 document.addEventListener("change", e => {
   const el = e.target;
+  if (!editing) return;
   if (el.dataset.act === "have") actions.have(el.dataset, el);
   if (el.id === "trip-date") change("", () => cur().date = el.value);
   if (el.dataset.act === "import" && el.files[0]) importFile(el.files[0]);
@@ -356,7 +388,18 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target, v = Object.fromEntries(new FormData(f)), id = f.dataset.id, name = v.name.trim();
+  const f = e.target;
+  if (f.dataset.form === "password") {
+    const b = $("button", f), wrong = $(".wrong", f), p = f.elements.password;
+    b.disabled = true; wrong.hidden = true;
+    const ok = await hashOf(p.value) === owner.hash;
+    b.disabled = false;
+    if (!ok) { wrong.hidden = false; p.select(); return; }
+    try { localStorage.setItem(OWNER_KEY, owner.hash); } catch (err) { /* unlocks for this visit only */ }
+    closeSheet(); setEditing(true); return toast("Editing is on for this device");
+  }
+  if (!editing) return;
+  const v = Object.fromEntries(new FormData(f)), id = f.dataset.id, name = v.name.trim();
   if (!name) return toast("Give it a name first.");
   if (f.dataset.form === "item") {
     const iid = id || newId(name, new Set([...repo.items, ...S.added].map(i => i.id)));
@@ -379,7 +422,8 @@ document.addEventListener("submit", async e => {
 /* ---------- routing + start ---------- */
 const route = () => decodeURIComponent(location.hash.slice(1) || "closet").split("/");
 function render() {
-  const [v] = route(), view = $("#view");
+  const [r0] = route(), view = $("#view");
+  const v = !editing && /^trips?$/.test(r0) ? "closet" : r0;   // the trip list is the owner's
   // keep sideways scroll and keyboard focus where they were
   const rows = [...document.querySelectorAll("#view .row")].map(r => r.scrollLeft), a = document.activeElement;
   const back = a && a.dataset?.act && view.contains(a) ? Object.entries(a.dataset).map(([k, x]) => `[data-${k}="${CSS.escape(x)}"]`).join("") : "";
@@ -391,7 +435,7 @@ function render() {
 }
 addEventListener("hashchange", () => { closeSheet(); render(); scrollTo(0, 0); });
 // another tab changed something
-addEventListener("storage", e => { if (e.key === KEY) { S = loadState(); merge(); render(); } });
+addEventListener("storage", e => { if (e.key === KEY && editing) { S = loadState(); merge(); render(); } });
 
 (async function start() {
   try {
@@ -403,5 +447,6 @@ addEventListener("storage", e => { if (e.key === KEY) { S = loadState(); merge()
     return;
   }
   try { await db.load(); } catch (e) { /* no IndexedDB: only in-app photos are affected */ }
-  S = loadState(); merge(); render();
+  try { const o = await fetch("owner.json", { cache: "no-cache" }); if (o.ok) owner = await o.json(); } catch (e) { /* no password file: stays view-only */ }
+  setEditing(!!owner && stored(OWNER_KEY) === owner.hash);
 })();

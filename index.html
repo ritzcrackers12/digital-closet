@@ -14,22 +14,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=d116277d">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="#closet">Closet</a>
   <nav class="nav" aria-label="Main">
     <a href="#closet" data-nav="closet">Closet</a>
-    <a href="#trip" data-nav="trip">Trip</a>
+    <a class="edit-only" href="#trip" data-nav="trip">Trip</a>
     <a href="#prague" data-nav="prague">Prague</a>
     <a href="#outfits" data-nav="outfits">Outfits</a>
   </nav>
-  <button class="link" data-act="open-backup">Backup</button>
+  <div class="corner">
+    <button class="link view-only" data-act="edit-mode">Edit</button>
+    <button class="link edit-only" data-act="open-backup">Backup</button>
+    <button class="link edit-only" data-act="lock">Lock</button>
+  </div>
 </header>
 <main id="view" tabindex="-1"><p class="empty">Loading your closet…</p></main>
 <dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=2797e16d"></script>
 </body>
 </html>

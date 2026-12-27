@@ -22,7 +22,7 @@ main:focus{outline:0}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 var(--pad);background:var(--paper);padding-top:env(safe-area-inset-top);height:calc(52px + env(safe-area-inset-top))}
 .brand{font-size:18px;font-weight:600;letter-spacing:-.01em}
 .link{min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.nav{position:fixed;z-index:6;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav{position:fixed;z-index:6;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .nav a{display:grid;place-items:center;height:60px;color:var(--soft);font-weight:500}
 .nav a[aria-current]{color:var(--ink);box-shadow:inset 0 2px var(--ink)}
 
@@ -143,3 +143,7 @@ button.triprow{width:100%;text-align:left}
 .when input{min-height:48px;min-width:170px;border:1px solid #bbb;border-radius:0;background:#fff;padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none}
 .line .thumb{width:80px;height:80px}.line label{min-height:88px;padding:4px 0}
 @media (max-width:420px){.actions .link{width:100%;text-align:left}}
+.corner{display:flex;gap:20px}.corner .link{min-width:44px}
+body:not(.editing) .edit-only,body.editing .view-only{display:none}
+.wrong{color:var(--prague);font-weight:500}
+*{-webkit-tap-highlight-color:transparent}
